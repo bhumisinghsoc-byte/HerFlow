@@ -1,0 +1,5 @@
+.env*
+node_modules/
+supabase/.temp/
+demo.sqlite*
+demo-v07.sqlite*
