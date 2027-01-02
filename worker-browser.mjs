@@ -85,7 +85,7 @@ try{
  assert.equal(await b.getByText('The exam bell').count(),0)
  await tap(m,'Refresh queue');await decide('Approve')
  await tap(b,'My First Period');await tap(b,'The exam bell')
- await b.getByText('A friend stayed. We walked together.').waitFor()
+ await b.getByRole('dialog',{name:'The exam bell'}).getByText('A friend stayed. We walked together.').waitFor()
  await tap(b,'Save this tab');await close(b);await tap(b,'Community');await tap(b,'Saved this tab')
  await tap(b,'Letter: The exam bell');await close(b)
  const prompt='How do you ask for a pad in a silent exam hall?'
@@ -131,6 +131,51 @@ try{
  await tap(a,'Refresh discussions')
  assert.equal(await a.getByText('The library drawer').count(),0)
  console.log('PASS retained letter after logout, second-browser recovery and withdrawal')
+ const notebook='Fictional notebook test phrase'
+ let privateKey='',leak=false
+ a.on('request',r=>{
+  const data=r.url()+(r.postData()||'')
+  if(data.includes(notebook)||(privateKey&&data.includes(privateKey)))leak=true
+ })
+ await tap(a,'Private profile')
+ await tap(a,'Create private profile')
+ privateKey=await a.getByLabel('Profile key').inputValue()
+ assert(/^flow_[a-f0-9]{64}$/.test(privateKey))
+ await a.getByLabel('I am 18+ and saved my private key.').check()
+ await tap(a,'Finish creating profile')
+ await tap(a,'Private diary')
+ await a.getByLabel('Diary',{exact:true}).fill(notebook)
+ await tap(a,'Save on this device')
+ await a.getByText('Saved on this device.').waitFor()
+ assert(!await a.evaluate(txt=>JSON.stringify(localStorage).includes(txt),notebook))
+ await close(a);await tap(a,'Clear session')
+ await tap(a,'Private profile');await a.getByLabel('Profile key').fill(privateKey)
+ await tap(a,'Sign in');await tap(a,'Private diary')
+
+ await a.waitForFunction(s=>document.querySelector('#detail textarea')?.value===s,notebook)
+ await tap(a,'Delete notebook');await tap(a,'Confirm permanent deletion')
+ assert.equal(await a.getByLabel('Diary',{exact:true}).inputValue(),'')
+ assert(!leak)
+ await close(a)
+ await close(b);await tap(b,'Community');await tap(b,'Ask the community')
+ await b.getByLabel('Question',{exact:true}).fill('Bookmark check')
+ await b.getByLabel('Details',{exact:true}).fill('A fictional note for testing.')
+ await submit(b);await tap(m,'Refresh queue');await decide('Approve')
+ await tap(a,'Refresh discussions');await tap(a,'Bookmark check')
+ await tap(a,'Bookmark');await a.getByRole('button',{name:'Remove bookmark'}).waitFor()
+ await tap(a,'I relate · 0');await a.getByRole('button',{name:'I relate · 1'}).waitFor()
+ await close(a);await tap(a,'Clear session')
+ await tap(a,'Private profile');await a.getByLabel('Profile key').fill(privateKey);await tap(a,'Sign in')
+ await tap(a,'Bookmark check · 0 replies')
+ await a.getByRole('button',{name:'I relate · 1'}).waitFor()
+ await tap(a,'Mute author');await tap(a,'Hide posts from this profile or guest session? Confirm')
+ await tap(a,'My profile');await tap(a,'Unmute all (1)')
+ await a.getByRole('button',{name:'Bookmark check · 0 replies'}).waitFor()
+ await close(a)
+ console.log('PASS cross-session bookmark, reaction and mute reversal')
+ await tap(a,'My profile');await tap(a,'Delete profile');await tap(a,'Permanently delete profile')
+ await a.getByRole('button',{name:'Private profile',exact:true}).waitFor()
+ console.log('PASS profile creation, sign in, encrypted local notebook, private request boundaries and deletion')
  const visitor=await browser.newPage({viewport:{width:360,height:740},reducedMotion:'reduce'})
  await visitor.clock.install()
  await visitor.route(origin+'/**',async route=>{
@@ -181,6 +226,9 @@ try{
  console.log('PASS letter, prompt reply, saved links, withdrawal, keyboard and widths')
  console.log('PASS browser two authors, moderation, report, restore, cascade')
 }finally{await browser.close();db.close()}
+
+
+
 
 
 

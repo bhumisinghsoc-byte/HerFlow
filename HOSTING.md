@@ -14,3 +14,9 @@ This is a moderated beta. Sharing defaults to temporary. Only explicit opt-in ke
 
 See README.md for the original local demo, LICENSE for code and BRANDING.md for media.
 
+
+### Profile beta
+
+The hosted build loads profile.js through build.mjs and adds members, marked, muted and linked tables. The client derives a login proof and a separate AES-GCM notebook key from a random profile key via domain-separated HKDF. Treat the proof as a credential. Do not enable request body logging. No raw profile key or notebook is required by the API. Use only HTTPS. Browser compromise, malicious scripts or access to an unlocked profile can expose a diary. No key rotation or recovery is included.
+
+Before promoting a release, run node build.mjs, node worker-test.mjs and node worker-browser.mjs using Node 24 and existing Chrome and Playwright. Test deployed forms with fictional data. Verify the moderation desk separately. Keep a compatible Worker version for rollback. Never revert to a version that purges kept posts on logout.

@@ -51,7 +51,7 @@ export class Community {
    const minute=Math.floor(Date.now()/60000)
    if(this.minute!==minute){this.limits.clear();this.minute=minute}
    const review=route.startsWith('review/')
-   const cap=review?30:route==='session'?12:90
+   const cap=review?30:route==='session'?12:route==='profile'?24:['ask','respond'].includes(route)?10:90
    const key=hash((req.headers.get('CF-Connecting-IP')||'unknown')+':'+minute+':'+cap).toString('hex')
    const count=(this.limits.get(key)||0)+1
    if(count>cap||this.limits.size>=10000)return error(429)
@@ -61,6 +61,7 @@ export class Community {
    let data
    try{data=await req.json()}catch{return error(400)}
    if(!data||typeof data!=='object'||Array.isArray(data))return error(400)
+   if(route==='profile'&&req.headers.get('Content-Length')&&Number(req.headers.get('Content-Length'))>512)return error(413)
    if(['ask','respond'].includes(route)){
     if(data.consent!==true)return error(400)
     delete data.consent

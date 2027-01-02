@@ -10,7 +10,13 @@ Adults can ask questions, write first-period memories and reply to fictional pro
 
 The hosted version runs on Cloudflare Workers with SQLite-backed Durable Objects. With Node 24 run `node build.mjs`, then `node worker-test.mjs`. Run `node worker-browser.mjs` with existing Chrome and Playwright for two-reader and moderator tests. See [HOSTING.md](HOSTING.md) for deployment details and limits.
 
-Teen participation, persistent accounts, medical AI and clinician consultations are outside this beta.
+**Private profiles (optional, adults only).** Open Private profile in Community. Save your random key offline in a password manager. There is no account recovery or email. Private aliases are not displayed on posts. Opt in separately when linking a kept contribution. Use My profile to see saved threads and changes in reply counts, manage mutes or delete the profile. Guest mode is still available. Only profile bookmarks persist. Saved this tab is temporary.
+
+**Private diary (experimental).** One local encrypted notebook per profile on this device. Use fictional text during the beta. Save before switching tabs. No server sync, backup or reset. Clear session signs out. Delete your notebook separately before deleting a profile. Removing a profile does not withdraw posts. Use My contributions or the original codes to withdraw them.
+
+**Limits.** A reaction is counted once per profile, not per verified person. Reply badges use the change in visible count since the last read. Mutes filter a linked profile or a guest session in your view only. They cannot prevent public reading. Credentials are bearer secrets. Anyone who copies one can impersonate the holder. The app has not received an independent security audit.
+
+Teen participation, clinical assessment and clinician consultations are outside this beta.
 
 ---
 

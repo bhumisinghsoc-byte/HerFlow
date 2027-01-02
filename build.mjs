@@ -20,7 +20,7 @@ writeFileSync('public/ui.js',read('ui.js').replace(/^const live=.*$/m,'const liv
 .replace('No personal information is collected.','Only your sample selection goes to the review queue.').replace("modal('Report preview')","modal('Report reply')"))
 writeFileSync('public/review.html',read('review.html').replaceAll('Local','Community').replace('LOCAL REVIEW','REVIEW').replace('Fictional samples only. Decisions affect this local demo.','Decisions affect the public feed. Reject private details, personal health disclosures, abuse and medical advice.').replace('maxlength="36"','maxlength="128"'))
 writeFileSync('public/review.js',read('review.js').replace('Check the key in your server terminal.','Check your moderator credential.'))
-const part=read('queue.mjs').replace('const forum=discussions(db)','const forum=discussions(db,true)').split('  function handle(req,')[0].replace("import { DatabaseSync } from 'node:sqlite'",'').replace("from './discussions.mjs'","from './shared-discussions.mjs'").replace('const db = new DatabaseSync(file)','const db = file').replace(/    PRAGMA .*\n/g,'').replace(/  const sweep=.*\n  sweep.unref\(\)/,'').replace(/\s*db.exec\('(BEGIN IMMEDIATE|COMMIT|ROLLBACK)'\)/g,'').replace(/const legacy = .*/,'const legacy = false')
+const part=read('queue.mjs').replace("if(['discussions','discussion',","if(['profile','discussions','discussion',").replace('const forum=discussions(db)','const forum=discussions(db,true)').split('  function handle(req,')[0].replace("import { DatabaseSync } from 'node:sqlite'",'').replace("from './discussions.mjs'","from './shared-discussions.mjs'").replace('const db = new DatabaseSync(file)','const db = file').replace(/    PRAGMA .*\n/g,'').replace(/  const sweep=.*\n  sweep.unref\(\)/,'').replace(/\s*db.exec\('(BEGIN IMMEDIATE|COMMIT|ROLLBACK)'\)/g,'').replace(/const legacy = .*/,'const legacy = false')
 writeFileSync('shared-queue.mjs',part+'  return {dispatch,purge}\n}\n')
 writeFileSync('shared-discussions.mjs',read('discussions.mjs').replace(/\/\/ Local rehearsal.*\n/,'').replace('PRAGMA temp_store=MEMORY;','').replaceAll('CREATE TEMP TABLE','CREATE TABLE IF NOT EXISTS').replaceAll('CREATE INDEX temp.','CREATE INDEX IF NOT EXISTS ').replaceAll('main.sessions','sessions'))
 
@@ -387,3 +387,20 @@ if(!wallUI.includes('const getIdea=story'))throw Error('Missing letter editor ho
 writeFileSync('public/ui.js',wallUI+'\n'+read('wall.js')+'\nwallInvitation()\n')
 writeFileSync('public/index.html',read('public/index.html').replace('Community letterbox','The Letter Wall').replace('Read a first-period letter, ask the question you never quite knew how to bring up, or leave a kind note for someone starting their own chapter.','Read a first-period memory, ask a question or tie a note to the Letter Wall for the next person who comes along.'))
 writeFileSync('public/ui.css',read('public/ui.css')+'\n'+read('wall.css'))
+
+const memberUI=read('public/ui.js')
+ .replace("if(['feed','hidden','discussion','discussions'].includes(route))",`if(member&&['profile','discussion','discussions','mine','remove','ask','respond'].includes(route))data={...data,profileProof:member.proof}
+ if(['feed','hidden'].includes(route)||(!member&&['discussion','discussions'].includes(route)))`)
+ .replace('function clear(){','function clear(){member=null;')
+ .replace("['Saved this tab',showSaved,'book']", "[member?'My profile':'Private profile',profileHome,'book'],['Saved this tab',showSaved,'book']")
+ .replace('saveButton(post.id)','memberTools(post)')
+ .replace("button(detail,item===post?'Report question'", "muteControl(item);button(detail,item===post?'Report question'")
+ .replace("let key='',savedBox","let key='',savedBox,linkBox")
+ .replace("const confirmation=el(info,'label'", `if(member){
+    const label=el(info,'label','Also link this kept contribution to my private profile. ')
+    linkBox=el(label,'input');linkBox.type='checkbox'
+   }
+   const confirmation=el(info,'label'`)
+ .replace('keepKey:key,keepAfterLogout:true','keepKey:key,keepAfterLogout:true,...(linkBox?.checked?{linkProfile:true}:{})')
+writeFileSync('public/ui.js',read('profile.js')+'\n'+memberUI)
+writeFileSync('public/privacy.html',read('public/privacy.html').replace('</main>',`<h2>Optional profiles</h2><p>Adults can create a private alias with a random key. HerFlow stores a hash of a sign-in proof, bookmarks, reactions, reply counts at last read, mutes and posts you explicitly link. Only total reactions are public. Public posts remain readable when signed out. Mutes filter your signed-in view by linked profile or guest session. They cannot prevent someone reading public content. Temporary guest posts still expire. Deleting a profile deletes its links and activity, not kept posts. Keep each management code.</p><p>Never share your key. Your diary is encrypted in this browser and is separate from profile deletion. Delete it first on each device if required. Unsaved changes clear on closing or hiding the page. Browser storage deletion and lost keys can cause permanent loss. Keys cannot be reset.</p></main>`))
