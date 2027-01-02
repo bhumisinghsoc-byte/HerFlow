@@ -1,3 +1,17 @@
+# HerFlow | Every flow has a story
+
+[Try the public beta](https://herflow.bhumisingh-soc.workers.dev/) · [Community rules](https://herflow.bhumisingh-soc.workers.dev/privacy)
+
+Adults can ask questions, write first-period memories and reply to fictional prompts or community discussions. A human reviews submissions before publication. Never include personal, identifying or medical details. This is a student project for peer support.
+
+**Temporary conversations.** Keep the page open and active. Closing the page or two minutes of inactivity requests deletion. Sessions expire within one hour. Check **My contributions** to view status or withdraw. Refresh discussions to read approved responses. Saved links and reactions clear on tab switch.
+
+The hosted version runs on Cloudflare Workers with SQLite-backed Durable Objects. With Node 24 run `node build.mjs`, then `node worker-test.mjs`. Run `node worker-browser.mjs` with existing Chrome and Playwright for two-reader and moderator tests. See [HOSTING.md](HOSTING.md) for deployment details and limits.
+
+Teen participation, persistent accounts, medical AI and clinician consultations are outside this beta.
+
+---
+
 # HerFlow 0.8.2 | Local moderation pilot
 Requires Node.js 24. No package installation, accounts, subscriptions or network services are needed for the demo. Use a new folder when extracting this archive.
 
@@ -64,3 +78,4 @@ Run node test.mjs and node queue-test.mjs. With Playwright and Chrome available,
 
 ## Community and motion checks
 Use Node 24 with Chrome and Playwright already available for these optional tests. Run node layout-check.mjs, node motion-audit.mjs after and node motion-check.mjs from this folder. Screenshots use ../work/after. The standalone HTML preview has sample interactions only. Use the local server for discussion, moderation and optional 60-second session counts.
+

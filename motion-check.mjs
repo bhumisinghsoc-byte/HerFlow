@@ -41,7 +41,8 @@ try{
  await tap('Community');await tap('My First Period')
  assert.equal(await p.evaluate(()=>window.bursts),18)
  await p.emulateMedia({reducedMotion:'reduce'})
- await tap('spare sweater');await tap('Sending love')
+ await tap('second assembly bell');await tap('Sending love')
  assert.equal(await p.locator('.wave').first().evaluate(el=>el.getAnimations().length),0)
  console.log('PASS consent, threshold, expiry, failed save, retry, cleanup, no repeat, reduced wave')
 }finally{await browser.close();s.close()}
+

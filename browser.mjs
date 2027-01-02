@@ -31,7 +31,7 @@ await p.screenshot({path:'../work/h'+width+'.png'})
 assert(await p.evaluate(()=>document.body.scrollWidth<=innerWidth))
 await tap('Write a letter');await tap('blue pouch');await tap(width===390?'Simulate submission':'Send sample for review');await p.getByText(/Review status/).waitFor()
 assert(!await p.getByText(/blue pouch/).count())
-await tap('Review status');await tap('Withdraw letter');await tap('spare sweater');await tap('I relate');await tap('Close')
+await tap('Review status');await tap('Withdraw letter');await tap('second assembly bell');await tap('I relate');await tap('Close')
 await tap('Flow Buddies');await tap('Ruby');await p.getByText('Ruby is selected',{exact:false}).waitFor()
 await tap('Clear session');await tap('Flow Buddies');await p.getByText('No buddy selected.').waitFor()
 await tap('Learn');await tap('Next lesson');await tap('Next lesson');await tap('Finish lesson')
@@ -43,5 +43,6 @@ await tap('Community');await tap('How do you ask');await tap('Report reply');awa
 console.log('PASS',width);await p.close()
 }}finally{await browser.close()}
 }finally{s.close()}
+
 
 
