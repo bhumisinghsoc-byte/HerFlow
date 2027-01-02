@@ -1,0 +1,56 @@
+import {DatabaseSync} from 'node:sqlite'
+import {randomBytes} from 'node:crypto'
+import assert from 'node:assert/strict'
+import worker,{Community} from './worker.mjs'
+const db=new DatabaseSync(':memory:')
+let alarm=null
+const ctx={storage:{
+ getAlarm:async()=>alarm,setAlarm:async at=>{alarm=at},
+ transactionSync(fn){db.exec('BEGIN');try{const r=fn();db.exec('COMMIT');return r}catch(e){db.exec('ROLLBACK');throw e}},
+ sql:{exec(q,...args){
+  if(q.includes('CREATE TABLE')){db.exec(q);return}
+  const s=db.prepare(q)
+  if(s.columns().length)return {toArray:()=>s.all(...args)}
+  return {rowsWritten:s.run(...args).changes}
+ }}
+}}
+const mod=randomBytes(32).toString('hex')
+let obj
+const env={MODERATOR_KEY:mod,COMMUNITY:{get:()=>obj,idFromName:v=>v}}
+obj=new Community(ctx,env)
+const origin='https://community.example'
+async function api(path,body={},token='',status=200,from=origin){
+ const msg=JSON.stringify(body)
+ const req=new Request(origin+'/api/'+path,{method:'POST',headers:{'Content-Type':'application/json',Origin:from,'Content-Length':String(Buffer.byteLength(msg)),Authorization:'Bearer '+token},body:msg})
+ const res=await worker.fetch(req,env)
+ assert.equal(res.status,status,path)
+ if(status<400)return res.json()
+}
+await api('session',{},'',403,'https://different.example')
+const a=(await api('session',{},'',201)).token,b=(await api('session',{},'',201)).token
+const post={title:'What should I pack?',body:'Any tips for a small travel kit?'}
+await api('ask',post,a,400)
+const {id}=await api('ask',{...post,consent:true},a,201)
+assert.deepEqual(await api('discussions'),[])
+await api('review/list',{},a,403)
+assert.equal((await api('review/list',{},mod)).discussions[0].id,id)
+const decide=(id,verdict)=>api('review/decide',{kind:'discussion',id,verdict},mod)
+await decide(id,'approved')
+obj=new Community(ctx,env)
+assert.equal((await api('discussions'))[0].id,id)
+await api('remove',{id},b,404)
+const reply=await api('respond',{consent:true,id,body:'A small pouch helps.'},b,201)
+assert.equal((await api('discussion',{id})).replies.length,0)
+await decide(reply.id,'approved')
+assert.equal((await api('discussion',{id})).replies.length,1)
+await api('flag',{id,reason:'Personal details'},b,201)
+await api('discussion',{id},a,404)
+await decide(id,'restored')
+await api('remove',{id},a)
+assert.deepEqual(await api('mine',{},b),[])
+await api('submit',{sample:0},a,201)
+await api('logout',{},a)
+await api('mine',{},a,401)
+assert(alarm)
+await obj.alarm()
+console.log('PASS local SQLite adapter: origin, consent, moderation, restart, two authors, visibility, reply, report, restore, withdrawal, cleanup')

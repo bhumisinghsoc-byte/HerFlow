@@ -1,0 +1,15 @@
+# HerFlow community hosting candidate
+
+This folder contains the original licensed local pilot and a separate Cloudflare Worker candidate. The Worker is not the localhost server. Use node build.mjs to regenerate public/ and shared-*.mjs from the pilot sources before testing or publishing. Node 24 can run node worker-test.mjs with no additional packages. The optional node worker-browser.mjs uses an existing Playwright and Chrome setup. Both use a Node SQLite stand-in. Verify again with a real SQLite-backed Durable Object before inviting visitors.
+
+## Configuration
+
+Use the free Workers plan with the wrangler.jsonc configuration, a SQLite Durable Object named Community bound as COMMUNITY, and static assets from public/ only. Keep the root private to the deployment runtime. Never expose development files through the asset binding. Do not publish as a static site. Do not connect a production medical database.
+
+Set MODERATOR_KEY only as a provider secret, using 32 cryptographically random bytes encoded as 64 lowercase hex characters. Never commit the value or share it in chat. Without a valid secret, the API rejects requests. The operator uses the secret on /review over HTTPS. No moderator has been provisioned by this package. Review the rules at /privacy, test two sessions and one reviewer with fictional examples on a protected preview, then check rate limits, expiry, withdrawal and the lock screen. Arrange ongoing moderation before opening to visitors.
+
+## Limits
+
+This is a short-lived moderated discussion pilot. Self-attested adults only. No personal health disclosures. No identity verification. Questions and replies require approval. Letters are still prewritten samples. Reactions are local. Closing a tab or two minutes idle requests logout and deletion. Sessions end within one hour. Reloading loses the token. A report hides a post pending review. Review metadata and sample reports expire after 24 hours. Expiry is logical and does not guarantee immediate removal from provider backups. The per-minute request throttle is best effort and resets on object eviction. The moderator secret is shared access, not multi-user staff authentication. Verify privacy obligations and arrange abuse handling before broader rollout.
+
+See README.md for the original local demo, LICENSE for code and BRANDING.md for media.
