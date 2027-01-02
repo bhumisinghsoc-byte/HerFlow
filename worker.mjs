@@ -43,7 +43,7 @@ export class Community {
  }
  async alarm(){
   this.queue.purge()
-  if(this.ctx.storage.sql.exec('SELECT 1 FROM sessions UNION ALL SELECT 1 FROM flags UNION ALL SELECT 1 FROM decisions UNION ALL SELECT 1 FROM thread_events LIMIT 1').toArray().length)await this.ctx.storage.setAlarm(Date.now()+60000)
+  if(this.ctx.storage.sql.exec('SELECT 1 FROM sessions UNION ALL SELECT 1 FROM flags UNION ALL SELECT 1 FROM decisions UNION ALL SELECT 1 FROM thread_events UNION ALL SELECT 1 FROM threads JOIN kept_posts ON item=id WHERE state IN (\'pending\',\'rejected\') LIMIT 1').toArray().length)await this.ctx.storage.setAlarm(Date.now()+60000)
  }
  async fetch(req){
   try{

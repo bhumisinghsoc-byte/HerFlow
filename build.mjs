@@ -20,7 +20,7 @@ writeFileSync('public/ui.js',read('ui.js').replace(/^const live=.*$/m,'const liv
 .replace('No personal information is collected.','Only your sample selection goes to the review queue.').replace("modal('Report preview')","modal('Report reply')"))
 writeFileSync('public/review.html',read('review.html').replaceAll('Local','Community').replace('LOCAL REVIEW','REVIEW').replace('Fictional samples only. Decisions affect this local demo.','Decisions affect the public feed. Reject private details, personal health disclosures, abuse and medical advice.').replace('maxlength="36"','maxlength="128"'))
 writeFileSync('public/review.js',read('review.js').replace('Check the key in your server terminal.','Check your moderator credential.'))
-const part=read('queue.mjs').split('  function handle(req,')[0].replace("import { DatabaseSync } from 'node:sqlite'",'').replace("from './discussions.mjs'","from './shared-discussions.mjs'").replace('const db = new DatabaseSync(file)','const db = file').replace(/    PRAGMA .*\n/g,'').replace(/  const sweep=.*\n  sweep.unref\(\)/,'').replace(/\s*db.exec\('(BEGIN IMMEDIATE|COMMIT|ROLLBACK)'\)/g,'').replace(/const legacy = .*/,'const legacy = false')
+const part=read('queue.mjs').replace('const forum=discussions(db)','const forum=discussions(db,true)').split('  function handle(req,')[0].replace("import { DatabaseSync } from 'node:sqlite'",'').replace("from './discussions.mjs'","from './shared-discussions.mjs'").replace('const db = new DatabaseSync(file)','const db = file').replace(/    PRAGMA .*\n/g,'').replace(/  const sweep=.*\n  sweep.unref\(\)/,'').replace(/\s*db.exec\('(BEGIN IMMEDIATE|COMMIT|ROLLBACK)'\)/g,'').replace(/const legacy = .*/,'const legacy = false')
 writeFileSync('shared-queue.mjs',part+'  return {dispatch,purge}\n}\n')
 writeFileSync('shared-discussions.mjs',read('discussions.mjs').replace(/\/\/ Local rehearsal.*\n/,'').replace('PRAGMA temp_store=MEMORY;','').replaceAll('CREATE TEMP TABLE','CREATE TABLE IF NOT EXISTS').replaceAll('CREATE INDEX temp.','CREATE INDEX IF NOT EXISTS ').replaceAll('main.sessions','sessions'))
 
@@ -260,3 +260,112 @@ body.flying #guideDock,body:has(dialog[open]) #guideDock{visibility:hidden}
 @media(prefers-reduced-motion:no-preference){#askBuddy:hover .buddy-stage,#askBuddy:focus-visible .buddy-stage{transform:translateY(-5px);transition:transform .25s}}
 `)
 writeFileSync('public/privacy.html',read('public/privacy.html').replace('</main>','<p>Ask AI uses local text matching and, when available, an existing on-device language model to select general answers. HerFlow does not send your chat to the community or server. Closing the chat or hiding the tab clears it. External source links open third-party sites.</p></main>'))
+
+// Opt-in retention for the hosted community. Existing sessions and samples remain temporary.
+function retentionChoice(allow){
+ const wrap=el(detail,'div');wrap.className='retention'
+ if(!allow){
+  el(wrap,'p','This thread is temporary. Your reply expires with your session or when the thread disappears, whichever comes first.')
+  return ()=>({})
+ }
+ const label=el(wrap,'label','Sharing duration ')
+ const duration=el(label,'select')
+ for(const [text,value] of [['Temporary · up to 1 hour','short'],['Keep after I leave','keep']]){
+  el(duration,'option',text).value=value
+ }
+ const info=el(wrap,'div')
+ let key='',savedBox
+ function explain(){
+  info.replaceChildren()
+  if(duration.value==='short'){
+   el(info,'p','Closing or clearing this tab, pressing Escape or two minutes of inactivity requests removal. Keep the tab active to check for approval.')
+   return
+  }
+  el(info,'p','If approved, this stays public until withdrawn or removed. Closing the tab will not delete it. Removing a thread also removes its replies. Unreviewed submissions expire after 7 days.')
+  el(info,'strong','Save your private code before submitting.')
+  el(info,'p','This code controls this contribution only. Anyone with it can read or withdraw the submission. Store it in a password manager. We cannot recover it.')
+  if(!key)key='hf_'+Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('')
+  const field=el(info,'input');field.type='password';field.readOnly=true;field.value=key;field.autocomplete='off';field.setAttribute('aria-label','Private management code')
+  const show=button(info,'Show code',()=>{
+   field.type=field.type==='password'?'text':'password'
+   show.textContent=field.type==='text'?'Hide code':'Show code'
+  })
+  const copy=button(info,'Copy code',async()=>{
+   try{await navigator.clipboard.writeText(key);copy.textContent='Copied'}
+   catch{field.type='text';show.textContent='Hide code';field.select();copy.textContent='Copy selected text manually'}
+  })
+  const confirmation=el(info,'label','I saved the code and want this to remain public after approval. ')
+  savedBox=el(confirmation,'input');savedBox.type='checkbox'
+ }
+ duration.onchange=explain;explain()
+ return ()=>duration.value==='short'?{}:savedBox.checked?{keepKey:key,keepAfterLogout:true}:null
+}
+function recoveryBox(){
+ const area=el(detail,'details')
+ el(area,'summary','Manage a post from another visit')
+ el(area,'p','Enter the private code saved before posting. It only opens that one contribution. Never paste it into a public discussion.')
+ const code=el(area,'input');code.type='password';code.autocomplete='off';code.maxLength=80;code.setAttribute('aria-label','Saved management code')
+ const msg=el(area,'p');msg.setAttribute('role','status')
+ const load=button(area,'Find my post',()=>{
+  const value=code.value.trim()
+  if(!/^hf_[a-f0-9]{64}$/.test(value)){msg.textContent='Enter the full code beginning with hf_.';return}
+  code.value='';mine(value)
+ })
+ code.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();load.click()}}
+}
+let forumUI=read('public/ui.js')
+function patchUI(before,after){
+ if(!forumUI.includes(before))throw Error('Missing retention hook: '+before)
+ forumUI=forumUI.replace(before,()=>after)
+}
+patchUI('It expires within an hour. Closing the tab or two minutes of inactivity requests removal. Keep this tab open to withdraw.', 'Use My contributions to check or withdraw it.')
+patchUI("const consent=el(detail", "const getRetention=retentionChoice(!parent||initial.allowKeep===true);const consent=el(detail")
+patchUI('compose(parent,{...d,story,prompt})','compose(parent,{...d,story,prompt,allowKeep:initial.allowKeep})')
+patchUI('if(!agree.checked)',"const retention=getRetention();if(!retention){status.textContent='Save your code and confirm that you want to keep this post.';return}if(!agree.checked)")
+patchUI('consent:true})','consent:true,...retention})')
+patchUI("el(detail,'p','Your submission is private until approved. Keep this tab open and active. Check My contributions for a decision or withdraw. Refresh discussions to see approved posts.')",`el(detail,'p',retention.keepAfterLogout?'Submitted for review. You can leave now. Use My contributions → Manage a post from another visit with your code to check or withdraw it.':'Temporary submission. Keep this tab open and active. Check My contributions for a decision or withdraw. Refresh discussions to see approved posts.')`)
+patchUI("()=>compose(id)","()=>compose(id,{allowKeep:!!post.kept})")
+patchUI("async function mine(){","async function mine(code){\n if(typeof code!=='string')code=''")
+patchUI("modal('My contributions')","modal('My contributions');recoveryBox()")
+patchUI("const rows=await api('mine')","const rows=await api('mine',code?{code}:{})")
+patchUI("+' / '+row.state)","+' / '+row.state+(row.kept?' · Kept after session':' · Temporary'))")
+patchUI("api('remove',{id:row.id})","api('remove',code?{id:row.id,code}:{id:row.id})")
+patchUI("}catch{note.textContent='Session unavailable. Clear session and try again.'}","}catch(e){note.textContent=code&&e.message==='404'?'No matching contribution. Check your code. The item may have expired or been withdrawn.':'Session unavailable. Clear session and try again.'}")
+patchUI("modal(post.title);if(isStory(post))","modal(post.title);el(detail,'small',post.kept?'Kept after session':'Temporary thread');if(isStory(post))")
+patchUI("Submissions expire within an hour and can disappear sooner if you leave or go idle.","Temporary posts expire within an hour. Choose Keep after I leave and save your management code to return later.")
+patchUI("for(const post of rows)card(","for(const post of [...rows].reverse())card(")
+writeFileSync('public/ui.js',forumUI+'\n'+retentionChoice.toString()+'\n'+recoveryBox.toString()+'\n')
+writeFileSync('public/ui.css',read('public/ui.css')+`
+#detail .retention,#detail details{padding:14px;margin:14px 0;background:#fff2ed;border-radius:18px;color:#542238}
+#detail summary{cursor:pointer;font-weight:bold}
+#detail select,#detail input:is([type=password],[type=text]){display:block;box-sizing:border-box;width:100%;max-width:100%;padding:12px;border-radius:12px;background:white;color:#542238;font-size:16px;border:1px solid #aa697a;margin:8px 0}
+#detail [role=status]:not(:empty){font-weight:bold;color:#881841}
+`)
+writeFileSync('public/privacy.html',read('public/privacy.html').replace('This is a temporary conversation.', 'Temporary sharing is the default.').replace('Items expire from the active feed within one hour of session creation.', 'Temporary items expire within an hour of session creation.').replace('Deleting a question removes its replies.', 'Deleting a thread removes all replies, including kept replies.').replace('</main>',`<h2>Keep after I leave</h2><p>Choose this separately for each original letter, discussion or eligible reply. A reviewer can see your submission. Pending posts expire after seven days. Approved contributions remain public until withdrawn or removed. Reports hide content until review. Rejected kept items are cleared after 24 hours. Closing the page or clearing your session does not remove kept posts.</p><p>Save the private management code separately for each kept item. Anyone with this code can read its status and text or withdraw it in My contributions. The database stores a hash of the code. The site does not save the code in browser storage. If you lose it, you can still report visible content. Do not include identifying or medical information.</p></main>`))
+
+// Paginate the public feed, without preloading private or pending content.
+const paged=read('public/ui.js')
+const oldLoop=paged.split('\n').find(line=>line.includes('for(const post of [...rows].reverse())card('))
+if(!oldLoop)throw Error('Feed hook changed')
+const createCard=oldLoop.slice(oldLoop.indexOf('card(')).replace(',true)',',true)')
+writeFileSync('public/ui.js',paged.replace(oldLoop,`
+  const seen=new Set()
+  const addRow=post=>{if(seen.has(post.id))return;seen.add(post.id);${createCard}}
+  for(const post of [...rows].reverse())addRow(post)
+  let offset=rows.length
+  if(offset===100){
+   const more=button(list,'Load older discussions',async()=>{
+    more.disabled=true
+    try{
+     const next=await api('discussions',{offset})
+     if(!grid.isConnected)return
+     for(const post of next){
+      if(seen.has(post.id))continue
+      addRow(post);grid.append(grid.firstElementChild)
+     }
+     offset+=next.length;applyFilter()
+     if(next.length<100)more.remove()
+    }catch{more.textContent='Retry older discussions'}
+    finally{more.disabled=false}
+   })
+  }`))

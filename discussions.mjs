@@ -1,7 +1,7 @@
-import {randomInt} from 'node:crypto'
+import {randomInt,createHash} from 'node:crypto'
 
 // Local rehearsal only. TEMP tables are connection-local and never written to the pilot database.
-export function discussions(db){
+export function discussions(db,retention=false){
  db.exec(`PRAGMA temp_store=MEMORY;
  CREATE TEMP TABLE threads(
    id INTEGER PRIMARY KEY,
@@ -22,8 +22,23 @@ export function discussions(db){
    kind TEXT,item INTEGER,verdict TEXT,decided INTEGER
  );`)
  const sql=s=>db.prepare(s)
+ if(retention)db.exec(`CREATE TABLE IF NOT EXISTS kept_posts(
+  item INTEGER PRIMARY KEY REFERENCES threads(id) ON DELETE CASCADE,
+  digest TEXT NOT NULL UNIQUE, created INTEGER NOT NULL
+ ); CREATE INDEX IF NOT EXISTS kept_created ON kept_posts(created);
+ CREATE TABLE IF NOT EXISTS feed_order(
+  seq INTEGER PRIMARY KEY AUTOINCREMENT, item INTEGER UNIQUE NOT NULL REFERENCES threads(id) ON DELETE CASCADE
+ );`)
+ const validCode=value=>typeof value==='string'&&/^hf_[a-f0-9]{64}$/.test(value)
+ const digest=value=>createHash('sha256').update(value).digest('hex')
  function purge(now){
-  sql('DELETE FROM threads WHERE NOT EXISTS(SELECT 1 FROM main.sessions s WHERE s.id=threads.author)').run()
+  if(retention){
+   sql(`DELETE FROM threads WHERE NOT EXISTS(SELECT 1 FROM main.sessions s WHERE s.id=threads.author)
+     AND NOT EXISTS(SELECT 1 FROM kept_posts k WHERE k.item=threads.id)`).run()
+   sql(`DELETE FROM threads WHERE state='pending' AND id IN (SELECT item FROM kept_posts WHERE created<=?)`).run(now-7*86400000)
+   sql(`DELETE FROM threads WHERE state='rejected' AND id IN (SELECT item FROM kept_posts)
+     AND NOT EXISTS(SELECT 1 FROM thread_events WHERE item=threads.id AND decided>?)`).run(now-86400000)
+  }else sql('DELETE FROM threads WHERE NOT EXISTS(SELECT 1 FROM main.sessions s WHERE s.id=threads.author)').run()
   sql('DELETE FROM thread_events WHERE decided<=?').run(now-86400000)
  }
  function review(){
@@ -44,9 +59,20 @@ export function discussions(db){
  }
  const valid=(v,n)=>typeof v==='string' && v.trim().length>0 && v.length<=n &&
    !/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/u.test(v)
- const root=id=>sql("SELECT id,title,body FROM threads WHERE parent IS NULL AND id=? AND state='approved'").get(id)
+ const root=id=>sql("SELECT id,title,body"+(retention?",EXISTS(SELECT 1 FROM kept_posts WHERE item=threads.id) AS kept":"")+" FROM threads WHERE parent IS NULL AND id=? AND state='approved'").get(id)
  function handle(route,d,owner,has,send,reply){
+  let keepKey=null
+  if(retention&&(route==='ask'||route==='respond')&&Object.hasOwn(d,'keepKey')){
+   if(!validCode(d.keepKey)||d.keepAfterLogout!==true)return reply(400)
+   keepKey=digest(d.keepKey)
+   delete d.keepKey;delete d.keepAfterLogout
+  }
   const id=Number.isSafeInteger(d.id)&&d.id>0?d.id:0
+  if(retention&&route==='discussions'&&(has(d)||(has(d,'offset')&&Number.isSafeInteger(d.offset)&&d.offset>=0&&d.offset<=1000000))){
+   return send(sql(`SELECT t.id,t.title,t.body,count(r.id) AS replies,k.item IS NOT NULL AS kept
+    FROM threads t LEFT JOIN feed_order f ON f.item=t.id LEFT JOIN kept_posts k ON k.item=t.id LEFT JOIN threads r ON r.parent=t.id AND r.state='approved'
+    WHERE t.parent IS NULL AND t.state='approved' GROUP BY t.id ORDER BY f.seq DESC,t.id LIMIT 100 OFFSET ?`).all(d.offset||0))
+  }
   if(route==='discussions'&&has(d)){
    return send(sql(`SELECT t.id,t.title,t.body,count(r.id) AS replies
     FROM threads t LEFT JOIN threads r ON r.parent=t.id AND r.state='approved'
@@ -58,6 +84,14 @@ export function discussions(db){
    return send({...post,replies:sql("SELECT id,body FROM threads WHERE parent=? AND state='approved'").all(id)})
   }
   if(!owner)return reply(401)
+  if(retention&&route==='mine'&&has(d,'code')&&validCode(d.code)){
+   const row=sql('SELECT id,title,body,parent,state,1 AS kept FROM threads JOIN kept_posts ON item=id WHERE digest=?').get(digest(d.code))
+   return row?send([row]):reply(404)
+  }
+  if(retention&&route==='remove'&&id&&has(d,'id','code')&&validCode(d.code)){
+   return sql('DELETE FROM threads WHERE id=? AND id IN (SELECT item FROM kept_posts WHERE digest=?)').run(id,digest(d.code)).changes?send({removed:true}):reply(404)
+  }
+  if(retention&&route==='mine'&&has(d))return send(sql('SELECT id,title,body,parent,state,EXISTS(SELECT 1 FROM kept_posts WHERE item=id) AS kept FROM threads WHERE author=?').all(owner))
   if(route==='mine'&&has(d))return send(sql('SELECT id,title,body,parent,state FROM threads WHERE author=?').all(owner))
   if(route==='remove'&&has(d,'id')&&id)
    return sql('DELETE FROM threads WHERE id=? AND author=?').run(id,owner).changes?send({removed:true}):reply(404)
@@ -72,13 +106,17 @@ export function discussions(db){
   const replyTo=route==='respond'&&has(d,'id','body')&&id
   if(!(question||replyTo)||!valid(d.body,500))return reply(400)
   if(replyTo&&!root(id))return reply(404)
+  if(keepKey&&replyTo&&!root(id).kept)return reply(400)
+  if(keepKey&&sql('SELECT 1 FROM kept_posts WHERE digest=?').get(keepKey))return reply(409)
   const title=question?d.title.trim():'',body=d.body.trim()
-  if(/@|https?:|www\.|(?:\d[ .()-]*){7}/i.test(title+' '+body))return reply(422)
+  if(/hf_[a-f0-9]{32}|@|https?:|www\.|(?:\d[ .()-]*){7}/i.test(title+' '+body))return reply(422)
   if(sql('SELECT count(*) AS n FROM threads WHERE author=?').get(owner).n>=10)return reply(429)
   const parent=question?null:id
   if(sql('SELECT 1 FROM threads WHERE author=? AND parent IS ? AND body=?').get(owner,parent,body))return reply(409)
   const item=randomInt(1,2**46)
   sql('INSERT INTO threads(id,author,parent,title,body) VALUES(?,?,?,?,?)').run(item,owner,parent,title,body)
+  if(retention&&question)sql('INSERT INTO feed_order(item) VALUES(?)').run(item)
+  if(keepKey)sql('INSERT INTO kept_posts(item,digest,created) VALUES(?,?,?)').run(item,keepKey,Date.now())
   return send({id:item,state:'pending'},201)
  }
  return {purge,review,decide,handle}
