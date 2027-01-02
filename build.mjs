@@ -121,3 +121,76 @@ writeFileSync('public/ui.css',read('ui.css')+`
 #detail h3 .confetti:nth-child(even){color:#ff6b75}
 #detail,.cards article,.stationery{overflow-wrap:anywhere}
 `)
+
+// Public landing page, raised clay surfaces and progressively enhanced scrolling.
+writeFileSync('public/ui.css',read('public/ui.css')+`
+#hero .letterbox{
+ background:linear-gradient(135deg,#ffe5e7,#f7a8b8 120%);border-radius:38px;
+ box-shadow:inset 5px 6px 10px #fffafaeb,inset -7px -9px 15px #b841603d,0 15px 25px -9px #86204044,0 4px 6px #a9184912
+}
+#community.feed{background:#faf0e6;border-radius:34px;box-shadow:inset 3px 4px 8px #ad706727,inset -4px -5px 9px #fffdf8,0 2px 2px white}
+#hero .postcard,#community .cards article,.buddies button:not([aria-pressed=true]){
+ border-radius:27px;background:linear-gradient(145deg,#fff,#fff9f5);
+ box-shadow:inset 4px 5px 7px white,inset -5px -7px 10px #deb4ad42,0 3px 3px #87423413,0 12px 18px -8px #79334038;
+ border:1px solid #fff9f6
+}
+.ctas button,#note,#actions button,.filters button,nav button[aria-current=true],button.primary,.seal{
+ box-shadow:inset 2px 3px 4px #ffffff69,inset -3px -4px 6px #67132e2e,0 3px 1px #8c3a5021,0 7px 12px -4px #86314a47
+}
+.ctas button:active,#actions button:active,.filters button:active,button.primary:active{
+ box-shadow:inset 2px 3px 6px #52132d55,inset -2px -2px 4px #ffffff61;translate:0 2px
+}
+#shareHome{color:#701736;background:#fff6f4}
+#shareStatus:empty{display:none}
+#shareStatus{display:block;overflow-wrap:anywhere;margin-top:12px}
+#community{scroll-margin-top:16px}
+@media(prefers-reduced-motion:no-preference){
+ html{scroll-behavior:smooth}
+ #community .cards article{transition:translate .28s ease}
+ @media(hover:hover){#community .cards article:hover{translate:0 -4px}}
+}
+`)
+function enhanceLanding(){
+ const home='https://herflow.bhumisingh-soc.workers.dev/'
+ const bar=document.querySelector('.ctas')
+ const sharePage=button(bar,'Share HerFlow',async()=>{
+  message.textContent=''
+  try{
+   if(navigator.share)await navigator.share({title:'HerFlow',url:home})
+   else{await navigator.clipboard.writeText(home);message.textContent='Homepage link copied.'}
+  }catch(e){if(e.name!=='AbortError')message.textContent='Copy this homepage link: '+home}
+ })
+ sharePage.id='shareHome'
+ const message=document.createElement('small')
+ message.id='shareStatus';message.setAttribute('role','status');bar.after(message)
+ const browse=button(document.querySelector('.activity'),'Explore discussions ↓',()=>{
+  document.querySelector('#community h2').focus({preventScroll:true})
+  document.querySelector('#community').scrollIntoView({block:'start'})
+ })
+ browse.id='browseFeed'
+ if(!('IntersectionObserver' in window))return
+ const observer=new IntersectionObserver(entries=>{
+  let index=0
+  for(const {target,isIntersecting} of entries){
+   if(!isIntersecting)continue
+   observer.unobserve(target)
+   if(reduced.matches||target.contains(document.activeElement)||!target.animate)continue
+   target.animate([{opacity:.4,translate:'0 20px'},{opacity:1,translate:'0 0'}],
+    {duration:480,delay:Math.min(index++,3)*50,easing:'cubic-bezier(.2,.8,.2,1)',fill:'backwards',id:'flow-reveal'})
+  }
+ },{threshold:.05})
+ const watch=node=>{
+  if(node.nodeType!==1)return
+  if(node.matches('.cards article,.buddies button'))observer.observe(node)
+  node.querySelectorAll('.cards article,.buddies button').forEach(n=>observer.observe(n))
+ }
+ const root=document.querySelector('#list')
+ watch(root)
+ new MutationObserver(records=>records.forEach(record=>{
+  record.removedNodes.forEach(n=>{if(n.nodeType===1){observer.unobserve(n);n.querySelectorAll('.cards article,.buddies button').forEach(a=>observer.unobserve(a))}})
+  record.addedNodes.forEach(watch)
+ })).observe(root,{childList:true,subtree:true})
+ reduced.addEventListener('change',()=>{if(reduced.matches)document.getAnimations().filter(a=>a.id==='flow-reveal').forEach(a=>a.cancel())})
+}
+writeFileSync('public/ui.js',read('public/ui.js').replace("render(i);$('h2').focus()","render(i);$('h2').focus({preventScroll:true});window.scrollTo({top:0})")+'\n;('+enhanceLanding.toString()+')()')
+writeFileSync('public/index.html',read('public/index.html').replace('</head>',`<meta property="og:title" content="HerFlow | Every flow has a story"><meta property="og:description" content="Read first-period letters and explore moderated conversations about school, hostel life and periods. Adults only for posting."><meta property="og:type" content="website"><meta property="og:url" content="https://herflow.bhumisingh-soc.workers.dev/"></head>`))
