@@ -1,0 +1,42 @@
+.wallIntro{text-align:center;margin:24px auto 16px;max-width:710px}
+.wallIntro small,#wallInvite small{font:700 11px/1.4 system-ui;letter-spacing:.15em;color:#93163f}
+.wallIntro h3{margin:5px 0 10px;font:italic 500 clamp(35px,5vw,58px)/1.1 Georgia;color:#691d36}
+.wallIntro p{margin:12px auto;line-height:1.6;max-width:60ch}
+.wallIntro .wallRules{font-size:14px;color:#674a4b}
+.wallControls,.letterIdeas{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.letterIdeas button,#detail .letterIdeas button{white-space:normal;margin:0;padding:10px 15px;background:#ffe5e5;color:#78183a;border:1px solid #e9bec6}
+.letterIdeas button[aria-pressed=true],.letterIdeas button:hover,#detail .letterIdeas button[aria-pressed=true]{color:white;background:#861841}
+.letterHint{font:italic 20px/1.35 Georgia;color:#761b3a}
+.wallControls button{font-size:14px}
+#list .letters.ribbonWall{
+ --wire:#b87666;
+ background-color:#f9e4d5;
+ background-image:radial-gradient(circle at 2px 2px,#fff2dd 1px,#a36958 2px,transparent 3px),
+ linear-gradient(90deg,#d6a28d 1px,var(--wire) 2px,#ffdbc8 3px,transparent 5px),
+ linear-gradient(#d6a28d 1px,var(--wire) 2px,#ffdbc8 3px,transparent 5px),
+ linear-gradient(120deg,#fff3e3aa,#f6ccca80);
+ background-size:58px 58px,58px 58px,58px 58px,cover;background-position:center 20px;
+ box-shadow:inset 0 0 20px #78423432,0 9px 20px #7b3b3014;
+ border:6px solid #eabfa8;border-radius:26px;margin:28px auto 36px;max-width:1100px;
+ grid-template-columns:repeat(3,minmax(0,1fr));gap:56px 28px;padding:58px clamp(20px,4vw,52px) 42px
+}
+#list .ribbonWall button{position:relative;height:234px;isolation:isolate;overflow:visible;background:transparent;padding:0;border:0;box-shadow:none;transform-origin:50% -35px;rotate:-2deg}
+#list .ribbonWall button:nth-child(3n+2){rotate:2deg;--ribbon-pigment:#cc4752;--sheet:#ffede5}
+#list .ribbonWall button:nth-child(3n){rotate:-1deg;--ribbon-pigment:#76143d;--sheet:#ffedf2}
+#list .ribbonWall button:before,#list .ribbonWall button:after,#list .ribbonWall .wax{display:none}
+.ribbonWall .stationery{box-sizing:border-box;height:100%;padding:31px 20px 16px;text-align:left;color:#4b2530;border-radius:5px 5px 22px 5px;border:1px solid #ebc9b8;box-shadow:1px 7px 12px #65342b35,0 2px 2px #66332224,inset 0 0 12px #ecc1a22b;background:repeating-linear-gradient(transparent 0 23px,#a9184912 23px 24px),var(--sheet,#fffaf1)}
+.ribbonWall .stationery small{font:700 10px/1.3 system-ui;letter-spacing:.1em;margin-bottom:10px}
+.ribbonWall .stationery span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font:italic 600 22px/1.15 Georgia;overflow-wrap:anywhere}
+.ribbonWall .stationery span.letterExcerpt{margin-top:12px;-webkit-line-clamp:4;font:16px/1.42 Georgia}
+.ribbonWall .ribbonKnot{position:absolute;pointer-events:none;top:-52px;left:calc(50% - 47px);color:var(--ribbon-pigment,#a91849);filter:drop-shadow(1px 3px 1px #74112c36);z-index:2}
+.ribbonWall .ribbonKnot svg{display:block;width:94px;height:76px}
+#list .ribbonWall button:is(:hover,:focus-visible){translate:0 -3px;z-index:2;box-shadow:none}
+#wallInvite{box-sizing:border-box;position:fixed;left:18px;bottom:18px;z-index:15;width:min(365px,calc(100vw - 36px));padding:18px 19px;background:#fffaf3;border-radius:22px 22px 22px 5px;border:1px solid #f1b3b4;box-shadow:0 12px 38px #5e1a3330;color:#532031}
+#wallInvite p{font:italic 600 21px/1.24 Georgia;margin:7px 0}
+#wallInvite span{display:block;font:14px/1.4 system-ui;margin-bottom:12px}
+#wallInvite button{font-size:13px;padding:9px 10px;margin:3px 4px 0 0;white-space:normal}
+#wallInvite button:last-child{background:transparent;color:#70233a;text-decoration:underline;box-shadow:none}
+@media(max-width:900px){#list .letters.ribbonWall{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){#list .letters.ribbonWall{grid-template-columns:minmax(0,1fr);max-width:370px;padding-inline:18px}#wallInvite{bottom:calc(86px + env(safe-area-inset-bottom));max-height:50dvh;overflow:auto}.ribbonWall .stationery{padding-inline:14px}}
+@media(prefers-reduced-motion:no-preference){#wallInvite{animation:wallIn .4s ease-out}@keyframes wallIn{from{opacity:0;transform:translateY(12px)}}}
+@media(prefers-reduced-motion:reduce){#list .ribbonWall button:is(:hover,:focus-visible){translate:none}}

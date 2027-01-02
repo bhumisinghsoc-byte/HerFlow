@@ -120,7 +120,7 @@ try{
  await tap(m,'Refresh queue');await decide('Approve')
  await tap(b,'My First Period')
  await tap(b,'The library drawer')
- await b.getByText('A spare kit made a difference.').waitFor()
+ await b.getByRole('dialog',{name:'The library drawer'}).getByText('A spare kit made a difference.').waitFor()
  await close(b);await tap(b,'My contributions')
  await b.getByText('Manage a post from another visit').click()
  await b.getByLabel('Saved management code').fill(code)
@@ -131,9 +131,36 @@ try{
  await tap(a,'Refresh discussions')
  assert.equal(await a.getByText('The library drawer').count(),0)
  console.log('PASS retained letter after logout, second-browser recovery and withdrawal')
+ const visitor=await browser.newPage({viewport:{width:360,height:740},reducedMotion:'reduce'})
+ await visitor.clock.install()
+ await visitor.route(origin+'/**',async route=>{
+  const q=route.request(),path=new URL(q.url()).pathname
+  if(path.startsWith('/api/'))return route.fulfill({json:[]})
+  return route.fulfill({path:'public'+(path==='/'?'/index.html':path)})
+ })
+ await visitor.goto(url)
+ await tap(visitor,'Learn')
+ await visitor.clock.fastForward(44000)
+ await visitor.locator('#wallInvite').waitFor({timeout:4000})
+ await tap(visitor,'Tie a note')
+ assert(await visitor.getByLabel('Letter title').inputValue())
+ await visitor.getByLabel('Your story').fill('Before the exam.')
+ await tap(visitor,'Preview');await tap(visitor,'Edit')
+ assert.equal(await visitor.getByLabel('Your story').inputValue(),'Before the exam.')
+ await close(visitor);await tap(visitor,'My First Period')
+ await tap(visitor,'Read a random note')
+ await visitor.getByRole('button',{name:'Add a reply'}).waitFor({timeout:4000})
+ await close(visitor)
+ await visitor.locator('.wallIntro button').nth(1).press('Enter')
+ assert.equal(await visitor.getByLabel('Letter title').inputValue(),'Dear younger me')
+ await close(visitor);await tap(visitor,'Community')
+ await visitor.clock.fastForward(45000)
+ assert.equal(await visitor.locator('#wallInvite').count(),0)
+ console.log('PASS letter prompts, timed invitation, random note, draft preservation, no repeat')
  console.log('PASS letter, prompt reply, saved links, withdrawal, keyboard and widths')
  console.log('PASS browser two authors, moderation, report, restore, cascade')
 }finally{await browser.close();db.close()}
+
 
 
 

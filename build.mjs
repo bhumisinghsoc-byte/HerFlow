@@ -369,3 +369,21 @@ writeFileSync('public/ui.js',paged.replace(oldLoop,`
     finally{more.disabled=false}
    })
   }`))
+
+const baseWall=read('public/ui.js')
+const wallFrom=baseWall.indexOf(" if(n===1){el(list,'p','Read fictional")
+const wallTo=baseWall.indexOf(' if(n===3)garden()',wallFrom)
+if(wallFrom<0||wallTo<wallFrom)throw Error('Missing letter wall')
+let wallUI=baseWall.slice(0,wallFrom)+`
+ $('#community .headline p').textContent=n===1?'Read what others tied here or leave a note of your own.':'Questions, first-period memories and replies from the community.'
+ if(n===1)drawWall()
+`+baseWall.slice(wallTo)
+wallUI=wallUI.replace(/ if\(story\)el\(detail,'p','What do you wish.*\n/,'')
+ .replace("const info=el(detail,'p');info.setAttribute('role','status')\n button(detail,'Preview'", "const getIdea=story?guideLetter(initial.idea):()=>-1\n const info=el(detail,'p');info.setAttribute('role','status')\n button(detail,'Preview'")
+ .replace('...d,story,prompt,allowKeep:initial.allowKeep','...d,story,prompt,idea:getIdea(),allowKeep:initial.allowKeep')
+ .replace("modal('Waiting for moderation');if(story)celebrate()","modal('Waiting for moderation');if(story){celebrate();el(detail,'p','Once approved, your letter will hang on the Letter Wall and appear in Community.')} ")
+ .replace("modal(post.title);el(detail,'small',post.kept","modal(isStory(post)?post.title.slice(8):post.title);el(detail,'small',post.kept")
+if(!wallUI.includes('const getIdea=story'))throw Error('Missing letter editor hook')
+writeFileSync('public/ui.js',wallUI+'\n'+read('wall.js')+'\nwallInvitation()\n')
+writeFileSync('public/index.html',read('public/index.html').replace('Community letterbox','The Letter Wall').replace('Read a first-period letter, ask the question you never quite knew how to bring up, or leave a kind note for someone starting their own chapter.','Read a first-period memory, ask a question or tie a note to the Letter Wall for the next person who comes along.'))
+writeFileSync('public/ui.css',read('public/ui.css')+'\n'+read('wall.css'))
