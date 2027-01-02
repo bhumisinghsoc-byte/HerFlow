@@ -69,6 +69,41 @@ try{
  await close(a);await tap(a,'My contributions');await tap(a,'Withdraw');await tap(a,'Confirm withdrawal')
  await a.getByText('No questions or replies in this session.').waitFor()
  await close(b);await tap(b,'My contributions');await b.getByText('No questions or replies in this session.').waitFor()
+ await close(a);await close(b)
+ const submit=async p=>{
+  await tap(p,'Preview')
+  await p.getByRole('checkbox').check()
+  await tap(p,'Submit for review')
+  await p.getByText('Waiting for moderation').waitFor()
+  await close(p)
+ }
+ await tap(a,'Write a letter')
+ await a.getByLabel('Letter title').fill('The exam bell')
+ await a.getByLabel('Your story').fill('A friend stayed.\nWe walked together.')
+ await submit(a)
+ await tap(b,'Refresh discussions')
+ assert.equal(await b.getByText('The exam bell').count(),0)
+ await tap(m,'Refresh queue');await decide('Approve')
+ await tap(b,'My First Period');await tap(b,'The exam bell')
+ await b.getByText('A friend stayed. We walked together.').waitFor()
+ await tap(b,'Save this tab');await close(b);await tap(b,'Community');await tap(b,'Saved this tab')
+ await tap(b,'Letter: The exam bell');await close(b)
+ const prompt='How do you ask for a pad in a silent exam hall?'
+ await tap(b,prompt);await tap(b,'Add a reply')
+ await b.getByLabel('Your reply').fill('I wrote a note.')
+ await submit(b);await tap(m,'Refresh queue');await decide('Approve')
+ await tap(a,prompt);await a.getByText('I wrote a note.',{exact:true}).waitFor()
+ await close(a);await tap(a,'My contributions');await tap(a,'Withdraw');await tap(a,'Confirm withdrawal')
+ await a.getByText('No questions or replies in this session.').waitFor()
+ await close(a)
+ for(const width of [360,768,1280]){
+  await a.setViewportSize({width,height:800})
+  assert(await a.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+ }
+ await a.getByRole('button',{name:'Write a letter',exact:true}).focus()
+ await a.keyboard.press('Enter');await a.getByLabel('Letter title').waitFor()
+ console.log('PASS letter, prompt reply, saved links, withdrawal, keyboard and widths')
  console.log('PASS browser two authors, moderation, report, restore, cascade')
 }finally{await browser.close();db.close()}
+
 

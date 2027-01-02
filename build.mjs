@@ -23,3 +23,101 @@ writeFileSync('public/review.js',read('review.js').replace('Check the key in you
 const part=read('queue.mjs').split('  function handle(req,')[0].replace("import { DatabaseSync } from 'node:sqlite'",'').replace("from './discussions.mjs'","from './shared-discussions.mjs'").replace('const db = new DatabaseSync(file)','const db = file').replace(/    PRAGMA .*\n/g,'').replace(/  const sweep=.*\n  sweep.unref\(\)/,'').replace(/\s*db.exec\('(BEGIN IMMEDIATE|COMMIT|ROLLBACK)'\)/g,'').replace(/const legacy = .*/,'const legacy = false')
 writeFileSync('shared-queue.mjs',part+'  return {dispatch,purge}\n}\n')
 writeFileSync('shared-discussions.mjs',read('discussions.mjs').replace(/\/\/ Local rehearsal.*\n/,'').replace('PRAGMA temp_store=MEMORY;','').replaceAll('CREATE TEMP TABLE','CREATE TABLE IF NOT EXISTS').replaceAll('CREATE INDEX temp.','CREATE INDEX IF NOT EXISTS ').replaceAll('main.sessions','sessions'))
+
+// Hosted community contributions use the same reviewed, expiring threads as questions.
+const hosted=read('public/ui.js')
+const change=(from,to)=>{
+ if(!source.includes(from))throw Error('Hosted UI changed: '+from)
+ source=source.replace(from,()=>to)
+}
+let source=hosted
+change("$('#write').onclick=write","$('#write').onclick=()=>compose(null,{story:true})")
+change("Open a letter from the wall or try sharing a fictional story.","Read fictional letters or share a memory from school or home. Adults only. Keep names, locations and medical details out.")
+change("button(list,pending?",`button(list,'Write a letter',()=>compose(null,{story:true})).className='primary'
+ button(list,'My contributions',mine)
+ button(list,'Refresh letters',()=>render(1))
+ button(list,pending?`)
+change(":'Write a letter',write)",":'Try a sample letter',write)")
+change("if(live)api('feed').then(items=>{if(!row.isConnected)return",`if(live)Promise.all([api('feed'),api('discussions')]).then(([items,posts])=>{if(!row.isConnected)return
+ for(const post of posts.filter(isStory)){
+  const b=button(row,post.title.slice(8),()=>openDiscussion(post.id))
+  b.dataset.search=post.title+' '+post.body
+  envelope(b,row.children.length-1,true)
+  b.querySelector('small').textContent='Community letter'
+  row.prepend(b)
+ }`)
+change("modal(parent?'Reply to discussion':'Ask the community')",`const {story=false,prompt=''}=initial
+ modal(story?'Write a letter':parent||prompt?'Reply to discussion':'Ask the community')
+ if(prompt)el(detail,'h4',prompt)
+ if(story)el(detail,'p','What do you wish someone had told you that day? Share a memory without identifying anyone.')`)
+change("General questions and tips only.","Questions, memories and replies are reviewed before publication.")
+change("const title=parent?null:field('Question',90,initial.title)","const title=parent||prompt?null:field(story?'Letter title':'Question',story?82:90,initial.title)")
+change("field(parent?'Your reply':'Details',500,initial.body)","field(parent||prompt?'Your reply':story?'Your story':'Details',500,initial.body);el(detail,'small','Up to 500 characters. Line breaks become spaces.')")
+change("const d=parent?{id:parent,body:body.value.trim()}:{title:title.value.trim(),body:body.value.trim()}",String.raw`const clean=v=>v.trim().replace(/[\r\n\t]+/g,' ')
+  const d=parent?{id:parent,body:clean(body.value)}:{title:prompt?'Re: '+prompt:clean(title.value),body:clean(body.value)}`)
+change("()=>compose(parent,d)","()=>compose(parent,{...d,story,prompt})")
+change("{...d,consent:true}","{...d,...(story?{title:'Letter: '+d.title}:{}),consent:true}")
+change("modal('Waiting for moderation')","modal('Waiting for moderation');if(story)celebrate()")
+change("Open My contributions to check the decision or withdraw.","Your submission is private until approved. Keep this tab open and active. Check My contributions for a decision or withdraw. Refresh discussions to see approved posts.")
+change("row.parent?'Reply':'Question'","row.parent||row.title.startsWith('Re: ')?'Reply':isStory(row)?'Letter':'Question'")
+change("modal(title);el(detail,'p',body)","modal(title);el(detail,'p',body);promptReplies(title)")
+change("modal(letters[i][0]);","modal(letters[i][0]);")
+change("liquidHeart(b)\n }\n}","liquidHeart(b)\n }\n promptReplies(letters[i][0])\n}")
+change("for(const post of rows)card('Discussion',post.title,post.body,['Discussions']",`for(const post of rows)card(isStory(post)?'Community letter':'Discussion',isStory(post)?post.title.slice(8):post.title,post.body,isStory(post)?['First Period','Letters','Discussions']:['Discussions']`)
+change("modal(post.title)","modal(post.title);if(isStory(post))dialog.classList.add('paper')")
+change("button(detail,'Add a reply',()=>compose(id)).className='primary'","button(detail,'Add a reply',()=>compose(id)).className='primary';saveButton(post.id)")
+change("if(!count)el(list","if(!count)el(list")
+change("function clear(){filterName","function clear(){saved.clear();filterName")
+change("pick='';reactions.clear();render(0)}else","pick='';saved.clear();reactions.clear();render(0)}else")
+change("['Refresh discussions',","['Saved this tab',showSaved,'book'],['Refresh discussions',")
+change("setupHero();restart();","const saved=new Set();setupHero();restart();")
+function hostedFeatures(){
+ function isStory(post){return post.title.startsWith('Letter: ')}
+ function promptReplies(title){
+  el(detail,'small','Fictional prompt. Approved responses also appear as public discussion threads.')
+  button(detail,'Add a reply',()=>compose(null,{prompt:title})).className='primary'
+  const area=el(detail,'section')
+  api('discussions').then(rows=>{
+   if(!area.isConnected)return
+   for(const row of rows.filter(r=>r.title==='Re: '+title)){
+    el(area,'p',row.body)
+    button(area,'View thread or report',()=>openDiscussion(row.id))
+   }
+  }).catch(()=>{area.textContent='Replies unavailable. Reopen to retry.'})
+ }
+ function saveButton(id){
+  const b=button(detail,'',()=>{if(saved.has(id))saved.delete(id);else saved.add(id);update()})
+  function update(){b.textContent=saved.has(id)?'Unsave':'Save this tab';b.setAttribute('aria-pressed',saved.has(id))}
+  update()
+ }
+ async function showSaved(){
+  modal('Saved this tab')
+  const note=el(detail,'p','Saved links clear when you switch tabs or your session ends.')
+  try{
+   const rows=(await api('discussions')).filter(r=>saved.has(r.id))
+   if(!note.isConnected)return
+   if(!rows.length)el(detail,'p','No saved discussions available.')
+   for(const row of rows)button(detail,row.title,()=>openDiscussion(row.id))
+  }catch{note.textContent='Could not load saved discussions.'}
+ }
+ function celebrate(){
+  if(reduced.matches)return
+  const h=detail.querySelector('h3')
+  for(let i=0;i<16;i++){
+   const dot=el(h,'span','◆');dot.className='confetti';dot.setAttribute('aria-hidden','true')
+   dot.animate([{transform:'translate(0,0)'},{transform:'translate('+Math.cos(i*2.4)*115+'px,'+(Math.sin(i*2.4)*65+35)+'px) rotate(220deg)',opacity:0}],780).finished.then(()=>dot.remove())
+  }
+ }
+}
+source+='\n'+hostedFeatures.toString().split('\n').slice(1,-1).join('\n')
+writeFileSync('public/ui.js',source)
+writeFileSync('public/index.html',front.replace('Try a sample letter','Write a letter').replace('FROM THE WALL','FICTIONAL SAMPLE').replace('</head>','<link rel="canonical" href="https://herflow.bhumisingh-soc.workers.dev/"></head>').replaceAll('�','·'))
+writeFileSync('public/privacy.html',read('public/privacy.html').replace('share practical tips','share practical tips and first-period memories without medical details').replace('The sample stories are fictional.','The sample stories are fictional. Replies to samples are public threads after approval. Saved links clear on tab switch.'))
+writeFileSync('public/ui.css',read('ui.css')+`
+#detail textarea{display:block;box-sizing:border-box;width:100%;font:inherit;padding:12px;border:1px solid #946576;border-radius:14px;margin:6px 0 14px}
+#detail input[type=checkbox]{width:22px;height:22px;vertical-align:middle;accent-color:#861642}
+#detail label,#detail a{display:block;margin:12px 0}
+#detail h3 .confetti{position:absolute;left:50%;pointer-events:none;color:#d72650;font-size:14px}
+#detail h3 .confetti:nth-child(even){color:#ff6b75}
+#detail,.cards article,.stationery{overflow-wrap:anywhere}
+`)

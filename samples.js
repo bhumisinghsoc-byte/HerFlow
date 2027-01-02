@@ -1,9 +1,9 @@
 const topics=[
- ['School days','How do you ask for a pad in the middle of class?','I rehearsed it in my head for ten minutes. What worked for you?','My friend and I keep a spare pencil pouch. We just ask to borrow it.'],
- ['Hostel life','What lives in your emergency pouch?','Mine has a spare pair of shorts and a very squashed chocolate bar.','I add a little zip bag so I can carry things back to my room.'],
- ['Conversations','How did you bring up period pain at home?','I wanted to explain why I kept missing practice.','Writing down what I missed helped me start the conversation.']]
+ ['Exam hall','How do you ask for a pad in a silent exam hall?','Our bags had to stay outside. I spent half the paper trying to get the invigilator to notice me without everyone turning around.','I wrote “Could I please go to the washroom and get a pad from my bag?” on the rough sheet and pointed to it.'],
+ ['Hostel life','The only bin was in the corridor. What would you do?','In my first week at the hostel I waited until the corridor was empty. Has anyone actually asked their warden for bins in the stalls?','We added it to the floor meeting agenda with the broken taps. It felt easier to ask as a group.'],
+ ['School sports','White shorts on sports day. Can we ask for a choice?','Our relay team wanted the option of navy shorts. Nobody wanted to explain why in front of the whole class.','Our captain asked privately if both colours could count as uniform for everyone.']]
 const letters=[
- ['The spare sweater','My first period started at assembly. The girl behind me tied her sweater around my waist and walked with me to the office. I still remember the two of us trying to match our steps.'],
- ['A note in my lunchbox','Mum slipped a piece of paper under my sandwich. It said “You can call me about the small things too.” I kept it for years.'],
- ['Dear younger me','You spent that whole bus ride worrying everyone knew. They were mostly worried about the maths test. I wish I could have told you that.']]
+ ['The second assembly bell','I noticed the stain just as our row stood up. My friend handed me her sweater, then deliberately missed the bell with me. For years I remembered the sweater. Now I think about how she stayed.'],
+ ['Dad came back with three packets','My first period started on a Sunday at Dad’s place. I texted him from the bathroom because saying it out loud felt impossible. He came back with three kinds of pads and a message asking which ones to buy next time.'],
+ ['Dear younger me','You asked the librarian for a pad in a whisper. She opened the bottom drawer and let you pick one. Years later, when a fresher knocked on your hostel door, you knew exactly which drawer to open.']]
 const drafts=[['The blue pouch','My first period came on a school trip. My sister had packed a blue pouch for me and a note saying I could always ask for help.'],['A quiet thank you','A friend stayed with me until the bell rang. I want to be that friend for someone else.']]
