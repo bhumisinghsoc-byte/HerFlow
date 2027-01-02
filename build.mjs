@@ -194,3 +194,36 @@ function enhanceLanding(){
 }
 writeFileSync('public/ui.js',read('public/ui.js').replace("render(i);$('h2').focus()","render(i);$('h2').focus({preventScroll:true});window.scrollTo({top:0})")+'\n;('+enhanceLanding.toString()+')()')
 writeFileSync('public/index.html',read('public/index.html').replace('</head>',`<meta property="og:title" content="HerFlow | Every flow has a story"><meta property="og:description" content="Read first-period letters and explore moderated conversations about school, hostel life and periods. Adults only for posting."><meta property="og:type" content="website"><meta property="og:url" content="https://herflow.bhumisingh-soc.workers.dev/"></head>`))
+
+// Replace the hosted SVG illustrations only. Keep native toggle buttons and private state.
+copyFileSync('buddies.webp','public/buddies.webp')
+const app=read('public/ui.js')
+const start=app.indexOf(" const svg=document.createElementNS",app.indexOf("grid.className='buddies'"))
+const end=app.indexOf(" el(list,'p',pick?",start)
+if(start<0||end<start)throw Error('Buddy grid markup changed')
+writeFileSync('public/ui.js',read('buddies.js')+'\n'+app.slice(0,start)+" })\n paintBuddies(grid)\n"+app.slice(end))
+writeFileSync('public/ui.css',read('public/ui.css')+`
+#list .buddies{grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,2vw,24px);max-width:990px;margin-inline:auto}
+#list .buddies button{position:relative;min-width:0;white-space:normal;padding:12px 8px 20px;border-radius:30px;color:#57213a;font:600 clamp(18px,2vw,23px) Georgia,serif;background:radial-gradient(ellipse at 50% 42%,var(--aura),#fffaf7 72%);box-shadow:inset 4px 5px 8px white,inset -5px -7px 11px #deb4ad45,0 12px 18px -10px #79334040}
+.buddies button:nth-child(1){--aura:#cdf2ea}
+.buddies button:nth-child(2){--aura:#ffdae1}
+.buddies button:nth-child(3){--aura:#e2ddfc}
+.buddies button:nth-child(4){--aura:#ffd8c8}
+.buddies button:nth-child(5){--aura:#ffd4de}
+.buddies button:nth-child(6){--aura:#ffecbf}
+#list .buddies button[aria-pressed=true]{border-color:#a91849;box-shadow:inset 0 0 0 4px #f7a8b8,0 9px 16px -7px #a9184940}
+.buddies button[aria-pressed=true]::after{content:'✓';position:absolute;top:12px;right:12px;color:white;background:#a91849;border-radius:50%;font:700 16px/26px system-ui;width:26px}
+#list .buddies button:focus-visible{outline:3px solid #57213a;outline-offset:5px}
+.buddy-stage{position:relative;display:block;width:min(95%,194px);aspect-ratio:1;margin:0 auto 12px;background:url(/buddies.webp) 0 0/300% 200% no-repeat}
+.buddies button:nth-child(3n+2) .buddy-stage{background-position-x:50%}
+.buddies button:nth-child(3n) .buddy-stage{background-position-x:100%}
+.buddies button:nth-child(n+4) .buddy-stage{background-position-y:100%}
+.buddy-stage.rendered{background-image:none}
+.buddy-stage canvas{width:100%;height:100%}
+.buddy-stage:after{content:'';position:absolute;bottom:-4%;left:23%;width:54%;height:10%;background:radial-gradient(ellipse,#60203838,transparent 69%)}
+@media(max-width:730px){#list .buddies{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:no-preference){
+ .buddy-stage{transition:transform .35s cubic-bezier(.2,.8,.3,1.25)}
+ .buddies button:is(:hover,:focus-visible,[aria-pressed=true]) .buddy-stage{transform:translateY(-5px) scale(1.04)}
+}
+`)
