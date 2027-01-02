@@ -61,6 +61,7 @@ function drawWall(){
   last=pool[Math.floor(Math.random()*pool.length)]
   last.click()
  })
+ button(controls,'Show me a prompt',e=>showWallPrompt(e.currentTarget))
  button(controls,'My contributions',mine)
  button(controls,'Refresh letters',()=>{render(1);list.querySelector('.wallControls button').focus()})
  button(controls,pending?'Review status / View or withdraw':'Try a sample letter',write)
@@ -103,34 +104,38 @@ function drawWall(){
   if(query.value)query.oninput()
  }).catch(()=>{})
 }
+let showWallPrompt
 function wallInvitation(){
- let engaged=false,finished=false,ready=false
- const idea=Math.floor(Math.random()*letterIdeas.length)
- let box
+ let box=null,done=false,timer,origin
+ const delay=6000+Math.floor(Math.random()*4000)
+ const manual=button(document.querySelector('.ctas'),'Show me a prompt',e=>showWallPrompt(e.currentTarget))
+ manual.setAttribute('aria-controls','wallInvite')
+ function busy(){
+  return document.hidden||document.body.classList.contains('flying')||!query.hidden||
+   document.querySelector('dialog[open],input:focus,textarea:focus,select:focus,[contenteditable=true]:focus')
+ }
  function dismiss(){
+  clearTimeout(timer)
   const restore=box?.contains(document.activeElement)
-  finished=true;box?.remove()
-  if(restore)nav[view]?.focus({preventScroll:true})
-  document.removeEventListener('scroll',browse)
-  document.removeEventListener('click',browse)
-  document.removeEventListener('keydown',escape,true)
-  document.removeEventListener('visibilitychange',hide)
-  guard.disconnect()
+  box?.remove();box=null
+  if(restore)(origin?.isConnected?origin:nav[view]).focus({preventScroll:true})
  }
- function hide(){if(box&&document.hidden)dismiss()}
- function escape(e){
-  if(box&&e.key==='Escape'&&!document.querySelector('dialog[open]')){
-   e.stopImmediatePropagation();e.preventDefault();dismiss()
-  }
+ function schedule(){
+  clearTimeout(timer)
+  if(done||box||busy())return
+  timer=setTimeout(()=>{if(!done&&!busy())showWallPrompt()},delay)
  }
- const guard=new MutationObserver(()=>{
-  if(view===1||dialog.open&&dialog.getAttribute('aria-label')==='Write a letter'||box&&document.querySelector('dialog[open]'))dismiss()
- })
- guard.observe(list,{childList:true})
- for(const d of document.querySelectorAll('dialog'))guard.observe(d,{attributes:true,attributeFilter:['open']})
- function browse(e){
-  if(e&&((e.type==='click'&&!e.target.closest('#opening,dialog'))||window.scrollY>100))engaged=true
-  if(finished||box||!ready||!engaged||document.hidden||view===1||document.querySelector('dialog[open],input:focus,textarea:focus,select:focus,[contenteditable=true]:focus')||!query.hidden)return
+ function sync(){
+  if(box&&busy()){dismiss();return}
+  if(!done)schedule()
+ }
+ showWallPrompt=trigger=>{
+  if(trigger&&!query.hidden)closeSearch(false)
+  if(box){if(trigger)box.querySelector('button').focus();return}
+  if(busy())return
+  done=true;clearTimeout(timer)
+  origin=trigger||document.activeElement
+  const idea=Math.floor(Math.random()*letterIdeas.length)
   box=el(document.body,'section');box.id='wallInvite';box.setAttribute('aria-label','Invitation to the Letter Wall')
   el(box,'small','THE LETTER WALL')
   const h=el(box,'p',letterIdeas[idea].ask);h.setAttribute('role','status')
@@ -139,10 +144,18 @@ function wallInvitation(){
   writeNow.className='primary'
   button(box,'Read the wall',()=>{dismiss();nav[1].click()})
   button(box,'Not now',dismiss)
+  if(trigger)writeNow.focus({preventScroll:true})
  }
- document.addEventListener('scroll',browse,{passive:true})
- document.addEventListener('click',browse)
- document.addEventListener('keydown',escape,true)
- document.addEventListener('visibilitychange',hide)
- setTimeout(()=>{ready=true;browse()},18000+Math.floor(Math.random()*24000))
+ const guard=new MutationObserver(sync)
+ for(const d of document.querySelectorAll('dialog'))guard.observe(d,{attributes:true,attributeFilter:['open']})
+ guard.observe(query,{attributes:true,attributeFilter:['hidden']})
+ guard.observe(document.body,{attributes:true,attributeFilter:['class']})
+ document.addEventListener('visibilitychange',sync)
+ document.addEventListener('focusout',()=>{if(!done&&!timer)queueMicrotask(sync)})
+ document.addEventListener('keydown',e=>{
+  if(box&&e.key==='Escape'&&!document.querySelector('dialog[open]')){
+   e.stopImmediatePropagation();e.preventDefault();dismiss()
+  }
+ },true)
+ schedule()
 }

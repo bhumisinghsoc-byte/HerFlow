@@ -156,10 +156,32 @@ try{
  await close(visitor);await tap(visitor,'Community')
  await visitor.clock.fastForward(45000)
  assert.equal(await visitor.locator('#wallInvite').count(),0)
+ await tap(visitor,'Show me a prompt')
+ await tap(visitor,'Not now')
+ await visitor.clock.fastForward(12000)
+ assert.equal(await visitor.locator('#wallInvite').count(),0)
+ await visitor.reload()
+ await visitor.clock.fastForward(11000)
+ await visitor.locator('#wallInvite').waitFor({timeout:3000})
+ await tap(visitor,'Not now')
+ await visitor.reload()
+ await tap(visitor,'My First Period')
+ await tap(visitor,'Write a letter')
+ await visitor.clock.fastForward(12000)
+ assert.equal(await visitor.locator('#wallInvite').count(),0)
+ await close(visitor)
+ await visitor.clock.fastForward(11000)
+ await visitor.locator('#wallInvite').waitFor({timeout:3000})
+ await tap(visitor,'Not now')
+ await tap(visitor,'Show me a prompt')
+ await tap(visitor,'Tie a note')
+ assert(await visitor.getByLabel('Letter title').inputValue())
+ console.log('PASS hands-free popup, editor suppression, resumption, dismissal and manual reopen')
  console.log('PASS letter prompts, timed invitation, random note, draft preservation, no repeat')
  console.log('PASS letter, prompt reply, saved links, withdrawal, keyboard and widths')
  console.log('PASS browser two authors, moderation, report, restore, cascade')
 }finally{await browser.close();db.close()}
+
 
 
 
