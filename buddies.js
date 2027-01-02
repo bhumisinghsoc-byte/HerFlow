@@ -209,11 +209,11 @@ const paintBuddies=(()=>{
    failed=true;studio?.dispose();studio=null
   }
  }
- return function(grid){
+ return function(grid,only){
   const cards=[...grid.querySelectorAll('button')]
-  const surfaces=cards.map((card,i)=>{
+  const surfaces=cards.map((card,index)=>{const i=only??index
    const stage=document.createElement('span')
-   stage.className='buddy-stage';stage.setAttribute('aria-hidden','true')
+   stage.className='buddy-stage model-'+i;stage.setAttribute('aria-hidden','true')
    const image=document.createElement('canvas')
    image.width=image.height=384;image.hidden=true
    stage.append(image);card.prepend(stage)
@@ -247,4 +247,5 @@ const paintBuddies=(()=>{
   requestAnimationFrame(next)
  }
 })()
+
 

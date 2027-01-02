@@ -227,3 +227,36 @@ writeFileSync('public/ui.css',read('public/ui.css')+`
  .buddies button:is(:hover,:focus-visible,[aria-pressed=true]) .buddy-stage{transform:translateY(-5px) scale(1.04)}
 }
 `)
+
+// Keep the companion outside the replaceable feed and outside the public posting dialog.
+const guideApp=read('public/ui.js').replace('function clear(){filterName','function clear(){document.getElementById("guidePanel")?.close();filterName')
+writeFileSync('public/ui.js',guideApp+'\n'+read('guide.js')+'\nmountGuide()\n')
+writeFileSync('public/ui.css',read('public/ui.css')+`
+body{padding-bottom:110px}
+html{scroll-padding-bottom:110px}
+#guideDock{position:fixed;z-index:12;right:clamp(12px,3vw,36px);bottom:calc(14px + env(safe-area-inset-bottom))}
+body.flying #guideDock,body:has(dialog[open]) #guideDock{visibility:hidden}
+#askBuddy{display:flex;align-items:center;gap:6px;min-height:54px;background:#fff8f3;color:#651632;font:bold 16px system-ui;padding:4px 17px 4px 7px;border:2px solid #f7a8b8;border-radius:42px;box-shadow:inset 3px 4px 7px white,inset -4px -4px 7px #ad345629,0 7px 21px #67132e38}
+#guideDock .buddy-stage,#guidePanel .buddy-stage{width:65px;margin:-14px 0 6px;display:block;flex:none}
+#guidePanel .buddy-stage{float:left;margin:0 10px 10px 0}
+:is(#guideDock,#guidePanel) .model-1{background-position:50% 0}
+:is(#guideDock,#guidePanel) .model-2{background-position:100% 0}
+:is(#guideDock,#guidePanel) .model-3{background-position:0 100%}
+:is(#guideDock,#guidePanel) .model-4{background-position:50% 100%}
+:is(#guideDock,#guidePanel) .model-5{background-position:100% 100%}
+#guidePanel{width:min(465px,94vw);box-sizing:border-box;max-height:90dvh;overflow:auto;padding:20px;border:1px solid #f7a8b8;border-radius:28px;background:#fffaf7;color:#452635}
+#guidePanel>button:first-child{float:right}
+#guidePanel h2{font-size:23px;margin:12px 0}
+#guidePanel>p{clear:both;font:14px/1.45 system-ui}
+#guidePanel button{margin:3px;padding:9px 13px;font-size:14px}
+#guidePanel [role=log]{max-height:32dvh;overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere}
+#guidePanel [role=log] p{font:16px/1.5 system-ui;background:white;padding:12px;border-radius:16px;margin:6px 0;border:1px solid #f8d8dd}
+#guidePanel [role=log] .mine{background:#fce3e8;margin-left:15%}
+#guidePanel small{display:block;font-size:12px;color:#745163}
+#guidePanel a{color:#921346;text-decoration:underline}
+#guidePanel form{display:flex;margin:10px 0;align-items:center}
+#guidePanel textarea{flex:1;min-width:0;padding:10px;border:1px solid #a9657c;border-radius:14px;font:16px system-ui}
+@media(max-width:600px){#guideDock .buddy-stage{width:48px}#askBuddy{font-size:14px;min-height:46px}}
+@media(prefers-reduced-motion:no-preference){#askBuddy:hover .buddy-stage,#askBuddy:focus-visible .buddy-stage{transform:translateY(-5px);transition:transform .25s}}
+`)
+writeFileSync('public/privacy.html',read('public/privacy.html').replace('</main>','<p>Ask AI uses local text matching and, when available, an existing on-device language model to select general answers. HerFlow does not send your chat to the community or server. Closing the chat or hiding the tab clears it. External source links open third-party sites.</p></main>'))
